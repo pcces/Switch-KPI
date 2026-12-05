@@ -15,6 +15,10 @@ own show archives.
 2. Choose **Blackmagic ATEM** at startup. Enter the switcher's IPv4 address in **ATEM IP** and click **Apply**.
 3. Confirm **ATEM connected** and check the Program and Preview names against the panel. Click **Start** to begin recording.
 
+![Switch KPI ATEM setup showing the IP field and Apply button](atem-dashboard.png)
+
+The screenshot uses a local example. Enter your ATEM's own address.
+
 ## Ross Carbonite
 
 1. Note the Switch KPI computer's IPv4 address **on the switcher network**. Choose **Ross Carbonite** when launching Switch KPI.
@@ -24,6 +28,8 @@ own show archives.
 5. Allow inbound UDP **4492** on the receiver's production network if its firewall requires a rule. Check **Ross Program received** and compare both source labels with the panel before recording.
 
 ![Carbonite TSL 5 UDP configuration checklist](carbonite-tsl.svg)
+
+![Switch KPI in Ross mode showing Program and Preview from a demo feed](ross-dashboard.png)
 
 The default TSL display IDs are **5000** for P/P Background (Program) and
 **5001** for P/P Preset (Preview). Check your exact frame and operating mode
