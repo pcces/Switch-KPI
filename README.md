@@ -6,13 +6,14 @@ and Preview, with source airtime, show reports and fullscreen awards.
 
 ## Download Switch KPI
 
-### [Download Windows x64 installer (.exe)](https://github.com/pcces/Switch-KPI/releases/tag/v0.2.0)
+### [Download Windows x64 installer (.exe)](https://github.com/pcces/Switch-KPI/releases/download/v0.2.0/Switch-KPI-0.2.0-windows-x64.exe)
 
-### [Download for macOS (.dmg)](https://github.com/pcces/Switch-KPI/releases/tag/v0.2.0)
+### [Download macOS for Apple Silicon (.dmg)](https://github.com/pcces/Switch-KPI/releases/download/v0.2.0/Switch.KPI-0.2.0-arm64.dmg)
 
-On the release page, choose the **arm64 DMG** for Apple Silicon or the
-**x64 DMG** for an Intel Mac. A portable Windows ZIP is also available.
+### [Download macOS for Intel (.dmg)](https://github.com/pcces/Switch-KPI/releases/download/v0.2.0/Switch.KPI-0.2.0.dmg)
 
+[Portable Windows ZIP](https://github.com/pcces/Switch-KPI/releases/download/v0.2.0/Switch-KPI-0.2.0-windows-x64.zip) ·
+[Release notes](https://github.com/pcces/Switch-KPI/releases/tag/v0.2.0) ·
 [Installation, ATEM setup and Carbonite TSL setup](docs/setup.md)
 
 ## What it tracks
