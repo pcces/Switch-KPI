@@ -22,7 +22,9 @@ const dashboardCommand = existsSync(standaloneServer)
   : [vinextCli, "start"];
 const children = [
   spawn(process.execPath, [resolve(APP_ROOT, "monitor/atem-monitor.mjs")], spawnOptions),
-  spawn(process.execPath, [resolve(APP_ROOT, "monitor/shading-monitor.mjs")], spawnOptions),
+  ...(process.env.SWITCH_KPI_ROSS === "1" ? [] : [
+    spawn(process.execPath, [resolve(APP_ROOT, "monitor/shading-monitor.mjs")], spawnOptions),
+  ]),
   spawn(process.execPath, [resolve(APP_ROOT, "monitor/lan-gateway.mjs")], spawnOptions),
   spawn(process.execPath, dashboardCommand, spawnOptions),
 ];

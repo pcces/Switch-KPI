@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "README.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   macos:
@@ -20,11 +23,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx electron-builder --mac dmg --arm64 --publish never
+      - run: npx electron-builder --mac dmg --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: switch-kpi-macos
-          path: release/Switch KPI-*-arm64.dmg
+          path: release/*.dmg
+          if-no-files-found: error
 
   windows:
     runs-on: windows-2022
@@ -40,26 +44,37 @@ jobs:
         run: |
           $env:WRANGLER_LOG_PATH = ".wrangler/wrangler.log"
           npx vinext build
-      - run: npx electron-builder --win zip --x64 --publish never
+          node build/fix-standalone-assets.mjs
+      - run: npx electron-builder --win nsis zip --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: switch-kpi-windows
-          path: release/Switch KPI-*-win.zip
+          path: |
+            release/Switch-KPI-*-windows-x64.exe
+            release/Switch-KPI-*-windows-x64.zip
+          if-no-files-found: error
 
   release:
     needs:
       - macos
       - windows
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Read package version
+        id: version
+        run: node -p '"version=" + require("./package.json").version' >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           path: installers
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.2
-          target_commitish: main
-          name: Switch KPI 0.1.2
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Switch KPI ${{ steps.version.outputs.version }}
           generate_release_notes: true
           files: installers/*
+          fail_on_unmatched_files: true

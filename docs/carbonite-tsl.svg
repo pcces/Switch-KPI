@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="390" viewBox="0 0 720 390" role="img" aria-labelledby="title">
+  <title id="title">Ross Carbonite TSL destination field guide</title>
+  <rect width="720" height="390" rx="22" fill="#101922"/>
+  <text x="36" y="53" fill="#64dcec" font-family="sans-serif" font-size="25" font-weight="bold">Carbonite TSL destination</text>
+  <g fill="#f4f7fa" font-family="sans-serif" font-size="19">
+    <text x="36" y="100">Configuration → Devices → Add Device</text>
+    <text x="36" y="151">Type</text><text x="280" y="151">TSL UMD</text>
+    <text x="36" y="185">Driver / Transport</text><text x="280" y="185">TSL 5 / UDP</text>
+    <text x="36" y="219">Destination / Port</text><text x="280" y="219">Switch KPI computer IPv4 / 4492</text>
+    <text x="36" y="253">Show Bus Name / UMD ID</text><text x="280" y="253">On / On</text>
+    <text x="36" y="287">TSL Header / Offset</text><text x="280" y="287">Off / 0</text>
+    <text x="36" y="345" fill="#64dcec">Save the new destination and check it is enabled.</text>
+  </g>
+</svg>

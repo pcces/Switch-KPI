@@ -10,6 +10,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
+import { listenForRossBuses } from "./ross-tsl.mjs";
+
+const rossMode = process.env.SWITCH_KPI_ROSS === "1";
+const rossPort = Number(process.env.ROSS_TSL_PORT || 4492);
+const rossDisplay = Number(process.env.ROSS_TSL_DISPLAY || 5000);
+const rossPreviewDisplay = Number(process.env.ROSS_TSL_PREVIEW_DISPLAY || rossDisplay + 1);
+let rossPreviewSeen = false;
+let rossSocket;
+const rossInputs = { inputs: {} };
 
 const PORT = Number(process.env.MONITOR_PORT || 3001);
 const DATA_DIR = resolve(process.env.SWITCH_KPI_DATA_DIR || "data");
@@ -229,7 +238,8 @@ const safeName = (value) =>
 
 const inputName = (inputId, atemState = atem.state) => {
   const input = atemState?.inputs?.[inputId];
-  return input?.longName || input?.shortName || `Input ${inputId}`;
+  return input?.longName || input?.shortName ||
+    (rossMode ? state.sources.get(inputId)?.name : null) || `Input ${inputId}`;
 };
 
 const ensureSource = (inputId, atemState = atem.state) => {
@@ -318,6 +328,7 @@ const serializableState = ({ live = true } = {}) => {
     },
     special: state.special,
     error: state.error,
+    switcher: rossMode ? "ross" : "atem",
   };
 };
 
@@ -872,7 +883,7 @@ const handleProgramChange = (nextId, atemState) => {
     next.uses += 1;
     const transitionWasActive =
       activeTransition !== null || now - lastTransitionEndedAt < 750;
-    const type = transitionWasActive ? transitionLabel(activeTransition) : "CUT";
+    const type = rossMode ? "OTHER" : transitionWasActive ? transitionLabel(activeTransition) : "CUT";
     const durationMs =
       transitionStartedAt === null
         ? undefined
@@ -1005,6 +1016,7 @@ const handleMe2ProgramChange = (nextId, atemState) => {
 
 const startShow = (requestedName) => {
   if (state.show.status === "paused") {
+    state.previewChangesSinceTake = 0;
     state.show.status = "running";
     state.show.pausedAt = null;
     programSince = Date.now();
@@ -1033,6 +1045,8 @@ const startShow = (requestedName) => {
   };
   state.sources = new Map();
   state.events = [];
+  state.previewChangesSinceTake = 0;
+  state.wrongBusAlerts = 0;
   state.transitions = { cut: 0, mix: 0, other: 0 };
   state.me2.sources = new Map();
   state.me2.events = [];
@@ -3182,6 +3196,11 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (request.url === "/settings" && request.method === "POST") {
+    if (rossMode) {
+      response.statusCode = 400;
+      response.end("Ross TSL settings are set in the Windows launcher.");
+      return;
+    }
     try {
       const body = await readBody(request);
       const address = String(body.atemAddress || "").trim();
@@ -3279,6 +3298,50 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
+  if (rossMode) {
+    state.address = process.env.ROSS_TSL_SENDER || `TSL UDP ${rossPort}`;
+    state.error = `Waiting for Ross P/P Program on UDP ${rossPort}, display ${rossDisplay}`;
+    state.preview = null;
+    state.previewChangesSinceTake = 0;
+    rossSocket = listenForRossBuses({
+      port: rossPort,
+      displayIndex: rossDisplay,
+      previewIndex: rossPreviewDisplay,
+      sender: process.env.ROSS_TSL_SENDER,
+      onBuses({ program, preview }) {
+        const programChanged = program && program.id !== currentProgramId;
+        if (preview) {
+          // A refresh is just the desk saying g'day again. Count changed sources only.
+          const previewChanged = rossPreviewSeen && preview.id !== state.preview?.id;
+          state.preview = preview;
+          rossPreviewSeen = true;
+          if (state.connected && isRunning() && previewChanged && !programChanged) {
+            state.previewChangesSinceTake += 1;
+            if (state.previewChangesSinceTake === 4) state.wrongBusAlerts += 1;
+            persist();
+          }
+        }
+        if (program) {
+          const { id, name } = program;
+          state.connected = true;
+          state.error = null;
+          rossInputs.inputs[id] = { longName: name };
+          if (programChanged) {
+            handleProgramChange(id, rossInputs);
+            return;
+          }
+          state.program = { id, name: ensureSource(id, rossInputs).name };
+        }
+        broadcast();
+      },
+      onError(error) {
+        state.connected = false;
+        state.error = error.message;
+        broadcast();
+      },
+    });
+    return;
+  }
   console.log(`ATEM monitor listening on port ${PORT} for local network users`);
   console.log(`Connecting Switch KPI to the ATEM at ${state.address}…`);
   atem.connect(state.address);
@@ -3291,7 +3354,8 @@ setInterval(() => {
 
 const shutdown = () => {
   if (state.show.status !== "idle") persist();
-  atem.disconnect();
+  if (rossSocket) rossSocket.close();
+  else atem.disconnect();
   server.close(() => process.exit(0));
 };
 process.on("SIGINT", shutdown);

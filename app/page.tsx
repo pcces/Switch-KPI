@@ -34,6 +34,7 @@ type SequenceAwards = {
 type SequenceKey = keyof SequenceAwards;
 
 type MonitorState = {
+  switcher?: "ross" | "atem";
   connected: boolean;
   address: string;
   updatedAt: string;
@@ -974,16 +975,18 @@ export default function Home() {
         <div className="brand-lockup">
           <img src="/pcc-cogs.png" alt="" />
           <div>
-            <p className="eyebrow">PCC · ATEM LIVE ANALYTICS</p>
+            <p className="eyebrow">{data.switcher === "ross" ? "PCC · ROSS TSL LIVE ANALYTICS" : "PCC · ATEM LIVE ANALYTICS"}</p>
             <h1>Switch KPI</h1>
-            <span>ME1 + ME2 activity, awards and show reports</span>
+            <span>{data.switcher === "ross" ? "P/P Program source activity and show reports" : "ME1 + ME2 activity, awards and show reports"}</span>
           </div>
         </div>
         <div className="display-tools">
           <div className="connection">
             <span className={`status-dot ${data.connected ? "online" : ""}`} />
             <div>
-              <strong>{data.connected ? "ATEM connected" : "Waiting for ATEM"}</strong>
+              <strong>{data.switcher === "ross"
+                ? (data.connected ? "Ross Program received" : "Waiting for Ross TSL")
+                : (data.connected ? "ATEM connected" : "Waiting for ATEM")}</strong>
               <span>
                 {data.address} · {show.status === "idle" ? "no show" : "show"}{" "}
                 {hydrated && show.startedAt ? formatDuration(uptime) : "—"}
@@ -1016,7 +1019,7 @@ export default function Home() {
           placeholder="Optional new show name"
           value={showName}
         />
-        <form
+        {data.switcher === "ross" ? <small>{data.error || "Receiving Ross P/P Program source updates"}</small> : <form
           className="atem-address-control"
           onSubmit={(event) => {
             event.preventDefault();
@@ -1041,7 +1044,7 @@ export default function Home() {
             </button>
           </div>
           <small>{settingsMessage || "Saved on this Switch KPI server"}</small>
-        </form>
+        </form>}
         <div className="control-actions">
           <button
             className="start"
@@ -1077,7 +1080,7 @@ export default function Home() {
 
       <section className="live-strip" aria-label="Current bus status">
         <article className="bus program">
-          <span>PROGRAM</span>
+          <span>{data.switcher === "ross" ? "P/P PROGRAM" : "PROGRAM"}</span>
           <strong>
             {data.program?.name ?? "—"}
             {data.program && <PrimeMarker {...data.program} />}

@@ -1,21 +1,19 @@
 # Switch KPI
 
 Switch KPI is a live production analytics dashboard for Blackmagic Design ATEM
-switchers. It watches M/E 1 and M/E 2, records how sources and transitions are
-used, and turns a show into a live dashboard and post-show report.
+and Ross Carbonite. It monitors ATEM M/E 1 and M/E 2 or Carbonite P/P Program
+and Preview, with source airtime, show reports and fullscreen awards.
 
 ## Download Switch KPI
 
-### [Download for macOS — Apple Silicon DMG](https://github.com/pcces/Switch-KPI/releases/download/v0.1.2/Switch.KPI-0.1.2-arm64.dmg)
+### [Download Windows x64 installer (.exe)](https://github.com/pcces/Switch-KPI/releases/tag/v0.2.0)
 
-### [Download for Windows — x64 ZIP](https://github.com/pcces/Switch-KPI/releases/download/v0.1.2/Switch.KPI-0.1.2-win.zip)
+### [Download for macOS (.dmg)](https://github.com/pcces/Switch-KPI/releases/tag/v0.2.0)
 
-Current release: **Switch KPI 0.1.2**
+On the release page, choose the **arm64 DMG** for Apple Silicon or the
+**x64 DMG** for an Intel Mac. A portable Windows ZIP is also available.
 
-[View the release notes and all available downloads](https://github.com/pcces/Switch-KPI/releases/latest)
-
-> **macOS note:** The current app is unsigned. macOS may ask you to approve it
-> in Privacy & Security the first time it is opened.
+[Installation, ATEM setup and Carbonite TSL setup](docs/setup.md)
 
 ## What it tracks
 
@@ -30,7 +28,7 @@ Current release: **Switch KPI 0.1.2**
 Black is retained as operational data but excluded from competitive airtime
 rankings.
 
-## Requirements
+## Requirements for running from source
 
 - Node.js 22.13 or newer
 - An ATEM switcher reachable from the computer running Switch KPI
@@ -72,9 +70,9 @@ local environment files.
 
 ## Desktop builds
 
-The Electron wrapper starts the same monitor and dashboard services locally.
-macOS packages are currently built for Apple Silicon. Production distribution
-may require platform signing and notarisation.
+The desktop app asks which switcher to monitor when it starts. Ross and ATEM
+keep separate show archives. See the [desktop setup guide](docs/setup.md)
+for install and network instructions.
 
 ## Technology
 

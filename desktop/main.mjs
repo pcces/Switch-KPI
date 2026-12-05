@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, shell } from "electron";
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DASHBOARD_URL = "http://127.0.0.1:3000";
@@ -14,10 +14,31 @@ const healthCheck = async () => {
     const response = await fetch("http://127.0.0.1:3001/state", {
       signal: AbortSignal.timeout(900),
     });
-    return response.ok;
+    return response.ok ? await response.json() : null;
   } catch {
     return false;
   }
+};
+
+// Pick the desk before we start listening. Saves a lap around the truck.
+const chooseSwitcher = async () => {
+  if (process.env.SWITCH_KPI_ROSS === "1") return "ross";
+  const preference = resolve(app.getPath("userData"), "switcher-mode.txt");
+  const previous = existsSync(preference) ? readFileSync(preference, "utf8") : "atem";
+  const { response } = await dialog.showMessageBox({
+    type: "question",
+    title: "Switch KPI Setup",
+    message: "Which switcher are you monitoring?",
+    detail: "ATEM uses the switcher IP. Carbonite receives TSL 5 UDP on port 4492.",
+    buttons: ["Blackmagic ATEM", "Ross Carbonite", "Quit"],
+    defaultId: previous === "ross" ? 1 : 0,
+    cancelId: 2,
+  });
+  if (response === 2) return null;
+  const mode = response === 1 ? "ross" : "atem";
+  mkdirSync(app.getPath("userData"), { recursive: true });
+  writeFileSync(preference, mode);
+  return mode;
 };
 
 const waitForDashboard = async (attempts = 80) => {
@@ -35,8 +56,15 @@ const waitForDashboard = async (attempts = 80) => {
   throw new Error("Switch KPI did not finish starting.");
 };
 
-const startMonitorStack = async () => {
-  if (await healthCheck()) return;
+const startMonitorStack = async (mode) => {
+  // A leftover receiver is no place to quietly swap switchers mid-show.
+  const running = await healthCheck();
+  if (running) {
+    if ((running.switcher ?? "atem") !== mode) {
+      throw new Error("A different switcher monitor is already running on port 3001. Close it before changing switcher.");
+    }
+    return;
+  }
 
   const appRoot = app.getAppPath();
   const startScript = resolve(appRoot, "monitor/start.mjs");
@@ -44,7 +72,8 @@ const startMonitorStack = async () => {
     throw new Error(`The Switch KPI monitor is missing: ${startScript}`);
   }
 
-  const dataDir = resolve(app.getPath("userData"), "data");
+  // Separate show archives keep the two desks out of each other's kit bags.
+  const dataDir = resolve(app.getPath("userData"), mode === "ross" ? "ross-data" : "data");
   mkdirSync(dataDir, { recursive: true });
   monitorStack = spawn(process.execPath, [startScript], {
     cwd: appRoot,
@@ -54,6 +83,7 @@ const startMonitorStack = async () => {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
       SWITCH_KPI_DESKTOP: "1",
+      SWITCH_KPI_ROSS: mode === "ross" ? "1" : "0",
       SWITCH_KPI_DATA_DIR: dataDir,
     },
   });
@@ -71,7 +101,8 @@ const startMonitorStack = async () => {
 const stopMonitorStack = () => {
   if (!ownsMonitorStack || !monitorStack || monitorStack.killed) return;
   if (process.platform === "win32") {
-    monitorStack.kill("SIGTERM");
+    // Windows does not send POSIX signals down the process tree. Pack up the whole crew.
+    spawnSync("taskkill.exe", ["/PID", String(monitorStack.pid), "/T", "/F"], { windowsHide: true });
   } else {
     try {
       process.kill(-monitorStack.pid, "SIGTERM");
@@ -111,7 +142,12 @@ const createWindow = async () => {
 
 app.whenReady().then(async () => {
   try {
-    await startMonitorStack();
+    const mode = await chooseSwitcher();
+    if (!mode) {
+      app.quit();
+      return;
+    }
+    await startMonitorStack(mode);
     await waitForDashboard();
     await createWindow();
   } catch (error) {
